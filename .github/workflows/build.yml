@@ -1,0 +1,38 @@
+name: Build Rider Rush PSP
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: pspdev/pspdev:latest
+
+    steps:
+      - name: Download source code
+        uses: actions/checkout@v4
+
+      - name: Build PSP game
+        run: |
+          mkdir -p build
+          cd build
+          psp-cmake ..
+          make -j2
+
+      - name: Prepare PSP folder
+        run: |
+          mkdir -p RiderRush-PSP/PSP/GAME/RIDERRUSH
+          cp build/EBOOT.PBP RiderRush-PSP/PSP/GAME/RIDERRUSH/
+          cp build/RiderRush.elf RiderRush-PSP/PSP/GAME/RIDERRUSH/ 2>/dev/null || true
+          cp -r assets RiderRush-PSP/PSP/GAME/RIDERRUSH/ 2>/dev/null || true
+          cp -r levels RiderRush-PSP/PSP/GAME/RIDERRUSH/ 2>/dev/null || true
+
+      - name: Upload ready game
+        uses: actions/upload-artifact@v4
+        with:
+          name: RiderRush-PSP
+          path: RiderRush-PSP
